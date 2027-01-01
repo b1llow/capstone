@@ -29,6 +29,7 @@
       "030": "CS_MODE_M68K_030",
       "040": "CS_MODE_M68K_040",
       "060": "CS_MODE_M68K_060",
+      "080": "CS_MODE_M68K_080",
       "CPU32": "CS_MODE_M68K_CPU32",
       "CF_ISA_A": "CS_MODE_M68K_CF_ISA_A",
       "CF_ISA_A_PLUS": "CS_MODE_M68K_CF_ISA_A_PLUS",
@@ -42,6 +43,9 @@
       "CF_FPU": "CS_MODE_M68K_CF_FPU"
     },
     "implies": {
+      "080": [
+        "060"
+      ],
       "CPU32": [
         "020"
       ],
@@ -122,6 +126,9 @@
       "m68k60": [
         "060"
       ],
+      "m68k80": [
+        "080"
+      ],
       "m68kcpu32": [
         "CPU32"
       ],
@@ -195,6 +202,7 @@
     },
     "formatters": {
       "cas2_pair": "printCas2Pair",
+      "reg_range": "printRegRange",
       "cache": "printCacheName",
       "kfactor": "printKFactor"
     }
@@ -204,6 +212,8 @@
     "tables.json",
     "isa_68000.json",
     "isa_68010_060.json",
+    "isa_68080.json",
+    "isa_ammx.json",
     "isa_fpu.json",
     "isa_pmmu.json",
     "isa_coldfire.json"

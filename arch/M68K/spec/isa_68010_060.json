@@ -4,7 +4,7 @@
     { "id": "bra_32", "match": "0110000011111111", "features": { "any": ["M68020_PLUS", "CF_ISA_B", "CF_ISA_C"] }, "insn": "M68K_INS_BRA", "size": 4, "groups": ["JUMP", "BRANCH_RELATIVE"], "operands": ["W:br32"] },
     { "id": "bsr_32", "match": "0110000111111111", "features": { "any": ["M68020_PLUS", "CF_ISA_B", "CF_ISA_C"] }, "insn": "M68K_INS_BSR", "size": 4, "groups": ["JUMP", "BRANCH_RELATIVE"], "operands": ["W:br32"] },
     { "id": "bkpt", "match": "0100100001001 u3:3", "features": { "any": ["M68010_PLUS"] }, "insn": "M68K_INS_BKPT", "size": 0, "groups": ["JUMP"], "operands": ["W:imm(u3)"] },
-    { "id": "callm", "match": { "units": ["0000011011 ea:6", "00000000 argc:8"], "tail_mode": "HARD" }, "features": { "any": ["020"] }, "insn": "M68K_INS_CALLM", "size": 0, "operands": ["R:imm(argc)", "W:ea.control(ea, size)"] },
+    { "id": "callm", "match": { "units": ["0000011011 ea:6", "00000000 argc:8"], "tail_mode": "SOFT" }, "features": { "any": ["020"] }, "insn": "M68K_INS_CALLM", "size": 0, "operands": ["R:imm(argc)", "W:ea.control(ea, size)"] },
     { "id": "chk_32", "match": "0100 r_hi:3 100 ea:6", "features": { "any": ["M68020_PLUS"], "exclude": ["CPU32"] }, "insn": "M68K_INS_CHK", "size": 4, "operands": ["R:ea.data(ea, size)", "R:dreg(r_hi)"] },
     { "id": "extb_32", "match": "0100100111000 r_lo:3", "features": { "any": ["M68020_PLUS", "CF_ISA_A"] }, "insn": "M68K_INS_EXTB", "size": 4, "operands": ["RW:dreg(r_lo)"] },
     { "id": "link_32", "match": "0100100000001 r_lo:3", "features": { "any": ["M68020_PLUS"] }, "insn": "M68K_INS_LINK", "size": 4, "operands": ["RW:areg_raw(r_lo)", "R:simm32"] },

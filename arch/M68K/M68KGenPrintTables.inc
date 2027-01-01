@@ -24,6 +24,11 @@ static void m68k_gen_print_operands(SStream *O, const MCInst *MI, const cs_m68k 
 		printCacheName(O, MI, ext, &ext->operands[0]);
 		return;
 	case 4u:
+		printRegRange(O, MI, ext, &ext->operands[0]);
+		SStream_concat0(O, ", ");
+		printAddressingMode(O, MI, ext, &ext->operands[1]);
+		return;
+	case 5u:
 		printAddressingMode(O, MI, ext, &ext->operands[0]);
 		SStream_concat0(O, ", ");
 		printAddressingMode(O, MI, ext, &ext->operands[1]);
@@ -47,20 +52,32 @@ static void m68k_gen_print_operands(SStream *O, const MCInst *MI, const cs_m68k 
 #ifndef CAPSTONE_DIET
 
 static const char *const s_reg_names[] = {
-	"invalid", "d0", "d1", "d2", "d3", "d4",
-	"d5", "d6", "d7", "a0", "a1", "a2",
-	"a3", "a4", "a5", "a6", "a7", "fp0",
-	"fp1", "fp2", "fp3", "fp4", "fp5", "fp6",
-	"fp7", "pc", "sr", "ccr", "sfc", "dfc",
-	"usp", "vbr", "cacr", "caar", "msp", "isp",
-	"tc", "itt0", "itt1", "dtt0", "dtt1", "mmusr",
-	"urp", "srp", "fpcr", "fpsr", "fpiar", "tt0",
-	"tt1", "crp", "acc", "acc0", "acc1", "acc2",
-	"acc3", "accext01", "accext23", "macsr", "mask", "drp",
-	"cal", "val", "scc", "ac", "psr", "pcsr",
-	"bad0", "bad1", "bad2", "bad3", "bad4", "bad5",
-	"bad6", "bad7", "bac0", "bac1", "bac2", "bac3",
-	"bac4", "bac5", "bac6", "bac7",
+	"invalid", "d0", "d1", "d2", "d3",
+	"d4", "d5", "d6", "d7", "a0",
+	"a1", "a2", "a3", "a4", "a5",
+	"a6", "a7", "fp0", "fp1", "fp2",
+	"fp3", "fp4", "fp5", "fp6", "fp7",
+	"pc", "sr", "ccr", "sfc", "dfc",
+	"usp", "vbr", "cacr", "caar", "msp",
+	"isp", "tc", "itt0", "itt1", "dtt0",
+	"dtt1", "mmusr", "urp", "srp", "fpcr",
+	"fpsr", "fpiar", "tt0", "tt1", "crp",
+	"acc", "acc0", "acc1", "acc2", "acc3",
+	"accext01", "accext23", "macsr", "mask", "drp",
+	"cal", "val", "scc", "ac", "psr",
+	"pcsr", "bad0", "bad1", "bad2", "bad3",
+	"bad4", "bad5", "bad6", "bad7", "bac0",
+	"bac1", "bac2", "bac3", "bac4", "bac5",
+	"bac6", "bac7", "b0", "b1", "b2",
+	"b3", "b4", "b5", "b6", "b7",
+	"e0", "e1", "e2", "e3", "e4",
+	"e5", "e6", "e7", "e8", "e9",
+	"e10", "e11", "e12", "e13", "e14",
+	"e15", "e16", "e17", "e18", "e19",
+	"e20", "e21", "e22", "e23", "pcr",
+	"buscr", "ccc", "iep1", "iep2", "bpc",
+	"bpw", "dch", "dcm", "str", "stc",
+	"iep3", "stb", "mwr",
 };
 
 static const char *const s_instruction_names[] = {
@@ -159,7 +176,21 @@ static const char *const s_instruction_names[] = {
 	"ptrapbs", "ptrapbc", "ptrapls", "ptraplc", "ptrapss",
 	"ptrapsc", "ptrapas", "ptrapac", "ptrapws", "ptrapwc",
 	"ptrapis", "ptrapic", "ptrapgs", "ptrapgc", "ptrapcs",
-	"ptrapcc",
+	"ptrapcc", "addiw", "cmpiw", "moviw", "extub",
+	"extuw", "move2", "movz2", "movex", "moveh",
+	"perm", "touch", "bank", "fmoverz", "fmoveurz",
+	"load", "loadi", "store", "storei", "storec",
+	"storem", "storeilm", "storem3", "packuswb", "pack3216",
+	"unpack1632", "pand", "por", "peor", "pandn",
+	"pavgb", "paddb", "paddw", "psubb", "psubw",
+	"paddusb", "paddusw", "psubusb", "psubusw", "pmul88",
+	"pmula", "pmulh", "pmull", "bflyb", "bflyw",
+	"pcmpeqb", "pcmpeqw", "pcmphib", "pcmphiw", "pcmpgeb",
+	"pcmpgew", "pcmpgtb", "pcmpgtw", "c2p", "bsel",
+	"minterm", "pminsb", "pminsw", "pminub", "pminuw",
+	"pmaxsb", "pmaxsw", "pmaxub", "pmaxuw", "lslq",
+	"lsrq", "transhi", "translo", "vperm", "tex",
+	"rex",
 };
 
 static const name_map group_name_maps[] = {

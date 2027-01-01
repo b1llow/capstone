@@ -508,6 +508,15 @@ static void printCas2Pair(SStream *O, const MCInst *MI, const cs_m68k *ext,
 		       s_reg_names[op->reg_pair.reg_1]);
 }
 
+static void printRegRange(SStream *O, const MCInst *MI, const cs_m68k *ext,
+			  const cs_m68k_op *op)
+{
+	(void)MI;
+	(void)ext;
+	SStream_concat(O, "%s-%s", getRegName(op->reg_pair.reg_0),
+		       getRegName(op->reg_pair.reg_1));
+}
+
 static void printCacheName(SStream *O, const MCInst *MI, const cs_m68k *ext,
 			   const cs_m68k_op *op)
 {

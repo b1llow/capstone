@@ -23,6 +23,11 @@ class _Op(NamedTuple):
 _FIXED = {
     "decode_dreg": "REG_DIRECT_DATA",
     "decode_areg": "REG_DIRECT_ADDR",
+    "decode_breg": "REG_DIRECT_ADDR",
+    "decode_mem_breg_ind": "REGI_ADDR",
+    "decode_vreg": "REG_DIRECT_DATA",
+    "decode_vreg_span": None,
+    "decode_db_disp": "BRANCH_DISPLACEMENT",
     "decode_areg_pd": "REGI_ADDR_PRE_DEC",
     "decode_areg_pi": "REGI_ADDR_POST_INC",
     "decode_ea_predec": "REGI_ADDR_PRE_DEC",
@@ -76,6 +81,9 @@ _SPECIAL = {
     "decode_ea_imm",
     "decode_ea_bf",
     "decode_fpu_ea",
+    "decode_vfpreg",
+    "decode_ammx_vea",
+    "decode_fpu_vea",
     "decode_ctrl_reg",
     "decode_fpcr",
     "decode_cf_mac_ea",
@@ -228,8 +236,13 @@ def _samples(kind, width):
 
 
 class M68KAdapter(Adapter):
+    data_regs = frozenset(f"M68K_REG_D{i}" for i in range(8))
+
     def __init__(self, spec):
         self.composites = {}
+        self.bank_fields = next(
+            (r.fields for r in spec.rules if r.rule_id == "bank"), None
+        )
         for name, operand in spec.operand_types.items():
             if not operand.all_set.complete:
                 raise ValueError(f"unexpanded operand domain {name}")
@@ -275,6 +288,13 @@ class M68KAdapter(Adapter):
                 )
             elif fn in ("decode_cf_da_reg", "decode_cf_mac_half_reg"):
                 yield rule.fields[args[0]], tuple(i >> 3 for i in range(16))
+            elif fn == "decode_vfpreg":
+                yield rule.fields[args[0]], tuple(i >= 8 for i in range(32))
+            elif fn in ("decode_ammx_vea", "decode_fpu_vea"):
+                # Preserve the broadcast selector and A/B base bank.
+                yield rule.fields[args[0]], None
+            elif fn == "decode_br_disp8":
+                yield rule.fields[args[0]], tuple(i & 1 for i in range(256))
             elif fn in (
                 "decode_ctrl_reg",
                 "decode_fpcr",
@@ -309,9 +329,13 @@ class M68KAdapter(Adapter):
                 if not compact:
                     keys.append(next(i for i in range(4096) if i not in self.controls))
                 yield axis(rule.fields[args[0]], keys)
-            elif fn in ("decode_fpcr", "decode_fpu_ea"):
+            elif fn in ("decode_fpcr", "decode_fpu_ea", "decode_fpu_vea"):
                 if args[-1] in rule.fields:
                     yield axis(rule.fields[args[-1]])
+            elif fn == "decode_vfpreg":
+                field = rule.fields[args[0]]
+                if any(seg.unit_idx for seg in field.segments):
+                    yield axis(field, (0, 8), 8)
             elif fn in ("decode_cf_da_reg", "decode_cf_mac_half_reg"):
                 field = rule.fields[args[0]]
                 if any(seg.unit_idx for seg in field.segments):
@@ -364,6 +388,12 @@ class M68KAdapter(Adapter):
         form = form or fn.removeprefix("decode_")
         if fn == "decode_cf_primary_acc":
             form += ":acc0" if "CF_EMAC" in profile.features else ":acc"
+        if fn == "decode_da_reg" and args[0] < 8:
+            form = "dreg_am_none"
+        if fn == "decode_fixed_reg" and args[0] in self.data_regs:
+            form = "dreg_am_none"
+        if fn == "decode_br_disp8" and "080" in profile.features and args[0] & 1:
+            form += ":s_plus"
         if fn in _FIXED:
             return _Op(form, _mode(_FIXED[fn]))
         if fn in _READS:
@@ -390,6 +420,22 @@ class M68KAdapter(Adapter):
                 (args[0], 1 if fn == "decode_ea_bf" else args[1]),
                 profile,
             )
+        if fn == "decode_vfpreg":
+            return _Op(form, _mode("REG_DIRECT_DATA") if args[0] >= 8 else None)
+        if fn in ("decode_ammx_vea", "decode_fpu_vea"):
+            v = args[0]
+            ea = v & 0x3F
+            if ea < 0x10:
+                return _Op("vea:reg", _mode("REG_DIRECT_DATA"))
+            if v == 0x7C:
+                return _Op("vea:broadcast", _mode("IMMEDIATE"), "int", 2)
+            if ea == 0x3C:
+                kind, width = ("int", 8)
+                if fn == "decode_fpu_vea":
+                    fmt = (0, 1, 5)[args[1]]
+                    kind, width = _FPU_KINDS[fmt], _FPU_WIDTHS[fmt]
+                return _Op("vea:imm", _mode("IMMEDIATE"), kind, width)
+            return self._op("m68k_decode_ea", (ea, 8), profile)
         if fn == "decode_fpu_ea":
             ea, fmt = args
             if fmt >= len(_FPU_WIDTHS) or (
@@ -455,7 +501,12 @@ class M68KAdapter(Adapter):
                 field = rule.fields.get(name)
                 if not field or any(not s.unit_idx for s in field.segments):
                     continue
-                if call.decoder in ("decode_ctrl_reg", "decode_fpcr", "decode_fpu_ea"):
+                if call.decoder in (
+                    "decode_ctrl_reg",
+                    "decode_fpcr",
+                    "decode_fpu_ea",
+                    "decode_fpu_vea",
+                ):
                     continue
                 kind = "reg"
                 if call.decoder in (
@@ -513,6 +564,52 @@ class M68KAdapter(Adapter):
                             :start
                         ] + sample + variant.data[start + width :]
                 start += width
+
+    def fold_prefix(self, previous, insn, code, start):
+        if previous.id != "M68K_INS_BANK":
+            return None
+        pos = previous.address - start
+        if code[pos + previous.size] >= 0xFC or insn.id == "M68K_INS_BANK":
+            return None
+        word = int.from_bytes(code[pos : pos + previous.size], "big")
+        aa, bb, third = (
+            extract_field_py(self.bank_fields[k], (word,)) for k in ("aa", "bb", "c")
+        )
+        if not (aa or bb or third):
+            return None
+
+        data_reg = _mode("REG_DIRECT_DATA")
+        modes = list(insn.modes)
+        forms = list(insn.forms)
+        regs = [
+            i for i, mode in enumerate(modes) if mode != _mode("BRANCH_DISPLACEMENT")
+        ]
+        if not regs:
+            return None
+
+        def bankable(i):
+            return modes[i] == data_reg or forms[i] in ("fpreg", "dreg_am_none")
+
+        dst = regs[-1]
+        if aa:
+            if len(regs) > 1 and bankable(regs[0]):
+                modes[regs[0]] = data_reg
+            elif aa != bb:
+                return None
+        if (bb or third) and not bankable(dst):
+            return None
+        if bb:
+            modes[dst] = data_reg
+        if third:
+            fp = forms[dst] == "fpreg" and bb == third >> 3
+            modes.append(None if fp else data_reg)
+            forms.append("fpreg" if fp else "vreg")
+        return insn._replace(
+            address=previous.address,
+            size=previous.size + insn.size,
+            modes=tuple(modes),
+            forms=tuple(forms),
+        )
 
     def frame(self, data):
         return bytes.fromhex("4e71"), bytes.fromhex("4e714e75")

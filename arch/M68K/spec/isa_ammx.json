@@ -1,0 +1,68 @@
+{
+  "rule_groups": [
+    {
+      "features": { "any": ["080"] },
+      "prefix_units": ["1111111 v[6] b[4] d[4] v[5:0]"],
+      "constrain": { "v": "vea_mode" },
+      "operands": ["R:ammx_vea(v)", "R:vreg(b)", "W:vreg(d)"],
+      "rules": [
+        { "id": "ammx_logic", "match": "b[3:0] d[3:0] 000010 op:2", "insn": { "enum_offset": "M68K_INS_PAND", "index": "op" } },
+        { "id": "pavgb", "match": "b[3:0] d[3:0] 00001100", "insn": "M68K_INS_PAVGB" },
+        { "id": "ammx_add_sub", "match": "b[3:0] d[3:0] 00010 op:3", "insn": { "enum_offset": "M68K_INS_PADDB", "index": "op" } },
+        { "id": "ammx_mul", "match": "b[3:0] d[3:0] 000110 op:2", "insn": { "enum_offset": "M68K_INS_PMUL88", "index": "op" } },
+        { "id": "ammx_eq_hi", "match": "b[3:0] d[3:0] 001000 op:2", "insn": { "enum_offset": "M68K_INS_PCMPEQB", "index": "op" } },
+        { "id": "bsel", "match": "b[3:0] d[3:0] 00101001", "insn": "M68K_INS_BSEL", "operands": ["R:ammx_vea(v)", "R:vreg(b)", "RW:vreg(d)"] },
+        { "id": "ammx_ge_gt", "match": "b[3:0] d[3:0] 001011 op:2", "insn": { "enum_offset": "M68K_INS_PCMPGEB", "index": "op" } },
+        { "id": "ammx_min_max", "match": "b[3:0] d[3:0] 00110 op:3", "insn": { "enum_offset": "M68K_INS_PMINSB", "index": "op" } },
+        { "id": "ammx_shift", "match": "b[3:0] d[3:0] 0011100 op:1", "insn": { "enum_offset": "M68K_INS_LSLQ", "index": "op" } }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "prefix_units": ["1111111 v[6] b[4] d[4] v[5:0]"],
+      "constrain": { "v": "vea_mode.dst" },
+      "operands": ["R:vreg(b)", "R:vreg(d)", "W:ammx_vea(v)"],
+      "rules": [
+        { "id": "storem", "match": "b[3:0] d[3:0] 00000101", "insn": "M68K_INS_STOREM" },
+        { "id": "ammx_pack", "match": "b[3:0] d[3:0] 0000011 op:1", "insn": { "enum_offset": "M68K_INS_PACKUSWB", "index": "op" } },
+        { "id": "storec", "match": "b[3:0] d[3:0] 00100100", "insn": "M68K_INS_STOREC" },
+        { "id": "storeilm", "match": "b[3:0] d[3:0] 00100101", "insn": "M68K_INS_STOREILM" }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "prefix_units": ["1111111 v[6] b[4] 0 v[5:0]"],
+      "constrain": { "v": "vea_mode.dst" },
+      "rules": [
+        { "id": "ammx_store", "match": "b[3:0] 000 i:1 00000100", "insn": { "enum_offset": "M68K_INS_STORE", "index": "i" }, "operands": ["R:vreg(b)", "W:ammx_vea(v)"] },
+        { "id": "storem3", "match": "b[3:0] .. mode:2 00100110", "insn": "M68K_INS_STOREM3", "operands": ["R:vreg(b)", "R:imm(mode)", "W:ammx_vea(v)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "constrain": { "v": "vea_mode" },
+      "rules": [
+        { "id": "ammx_load", "match": { "units": ["1111111 v[6] 0 d[4] v[5:0]", "000 i:1 d[3:0] 00000001"] }, "insn": { "enum_offset": "M68K_INS_LOAD", "index": "i" }, "operands": ["R:ammx_vea(v)", "W:vreg(d)"] },
+        { "id": "c2p", "match": { "units": ["1111111 v[6] 0 d[4] v[5:0]", "0000 d[3:0] 00101000"] }, "insn": "M68K_INS_C2P", "operands": ["R:ammx_vea(v)", "W:vreg(d)"] },
+        { "id": "ammx_bfly", "match": { "units": ["1111111 v[6] b[4] d[3] v[5:0]", "b[3:0] d[2:0] 0 0001110 op:1"] }, "insn": { "enum_offset": "M68K_INS_BFLYB", "index": "op" }, "operands": ["R:ammx_vea(v)", "R:vreg(b)", "W:vpair(d)"] },
+        { "id": "unpack1632", "match": { "units": ["1111111 v[6] 0 d[3] v[5:0]", "0000 d[2:0] 0 00011110"] }, "insn": "M68K_INS_UNPACK1632", "operands": ["R:ammx_vea(v)", "W:vpair(d)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "print": "$0:reg_range, $1",
+      "rules": [
+        { "id": "ammx_trans", "match": { "units": ["1111111 g[2] 0 d[3] 00 g[1:0] 00", "0000 d[2:0] 0 0000001 op:1"] }, "insn": { "enum_offset": "M68K_INS_TRANSHI", "index": "op" }, "operands": ["R:vgroup(g)", "W:vpair(d)"] },
+        { "id": "minterm", "match": { "units": ["1111111 g[2] 0 d[4] 00 g[1:0] 00", "0000 d[3:0] 00101010"] }, "insn": "M68K_INS_MINTERM", "operands": ["R:vgroup(g)", "W:vreg(d)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "rules": [
+        { "id": "vperm", "match": { "units": ["1111111 a[4] b[4] d[4] 111111", "b[3:0] d[3:0] 0000 a[3:0]"] }, "insn": "M68K_INS_VPERM", "operands": ["R:imm32", "R:vreg(a)", "R:vreg(b)", "W:vreg(d)"] },
+        { "id": "tex", "match": { "units": ["11111110 m[4] d[4] 110 n:3", "m[3:0] d[3:0] 00111110", "1 y:3 00000000 1 x:3"] }, "insn": "M68K_INS_TEX", "operands": ["R:areg(n)", "R:areg(x)", "R:areg(y)", "R:vreg(m)", "W:vreg(d)"] },
+        { "id": "rex", "match": { "units": ["11111110 m[4] d[4] 110 n:3", "m[3:0] d[3:0] 00111111", "1 y:3 00000000 1 x:3"] }, "insn": "M68K_INS_REX", "operands": ["R:vreg(d)", "R:areg(n)", "R:areg(x)", "R:areg(y)", "R:vreg(m)"] }
+      ]
+    }
+  ]
+}

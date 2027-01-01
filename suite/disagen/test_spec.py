@@ -18,7 +18,8 @@ class SpecValidationTests(unittest.TestCase):
                 "entries": ["M68K_INS_PLOADW", "M68K_INS_PLOADR"],
             }
         }
-        choices = ({"table": "pload_rw"}, {"enum_offset": "M68K_INS_PBCS"})
+        insns = load_spec(rule("nop")).enums["insn"]
+        choices = ({"table": "pload_rw"}, {"enum_offset": insns[-2]})
         for expr in choices:
             with self.subTest(expr=expr):
                 lookup = rule(

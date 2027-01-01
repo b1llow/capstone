@@ -418,8 +418,8 @@ class M68KSpaceTests(unittest.TestCase):
         return vectors, reports
 
     def test_profiles_and_representative_instructions(self):
-        self.assertEqual(len(self.profiles), 14)
-        self.assertEqual(len(set(self.profiles.values())), 13)
+        self.assertIn("060", self.profiles["m68k80"].features)
+        self.assertNotIn("080", self.profiles["m68k60"].features)
         for profile, data, ident, size in (
             ("m68k", "66ff", "BNE", 2),
             ("m68k10", "66ff", "BNE", 2),
@@ -431,6 +431,11 @@ class M68KSpaceTests(unittest.TestCase):
             ("m68k", "48e70001", "MOVEM", 4),
             ("m68k", "23fc1122334455667788", "MOVE", 10),
             ("m68k20", "f2000018", "FABS", 4),
+            ("m68k20", "f0104400", "PMOVE", 4),
+            ("m68k80", "51c8fffd", "DBF", 4),
+            ("m68k80", "fe012311", "PADDW", 4),
+            ("m68k80", "ff3c00011234", "LOAD", 6),
+            ("m68k80", "fc3c004d3ff0000000000000", "FSQRT", 12),
             ("m68kcpu32", "f80001c02000", "LPSTOP", 6),
             ("m68kcfv4", "00c0", "BITREV", 2),
         ):
@@ -445,6 +450,39 @@ class M68KSpaceTests(unittest.TestCase):
         self.assertEqual(self.decode("4e7a0801").insns[0].id, "M68K_INS_MOVEC")
         self.assertIn(
             bytes.fromhex("48e70001"), {v.data for v in self.cases(0x48E7)[0]}
+        )
+
+    def test_apollo_bank_streams(self):
+        banked, nop = self.decode("7d14f20451a34e71", "m68k80").insns
+        self.assertEqual(
+            (banked.id, banked.size, nop.address), ("M68K_INS_FMUL", 6, 0x1006)
+        )
+        self.assertEqual(
+            banked.modes, ("M68K_AM_REG_DIRECT_DATA", None, "M68K_AM_REG_DIRECT_DATA")
+        )
+        for suffix in ("4a46", "fe012311", "71014a86"):
+            with self.subTest(suffix=suffix):
+                prefix, following = self.decode("7104" + suffix, "m68k80").insns
+                self.assertEqual(
+                    (prefix.id, following.address), ("M68K_INS_BANK", 0x1002)
+                )
+        partial = self.decode("710506810000", "m68k80")
+        self.assertEqual(
+            (partial.insns[0].id, partial.reason), ("M68K_INS_BANK", "short-operand")
+        )
+
+    def test_apollo_register_banks_and_lengths(self):
+        fp = self.decode("fc034d8b", "m68k80").insns[0]
+        self.assertEqual(fp.modes, (None, None, "M68K_AM_REG_DIRECT_DATA"))
+        load = self.decode("ff111801", "m68k80").insns[0]
+        self.assertEqual(load.modes, ("M68K_AM_REGI_ADDR", "M68K_AM_REG_DIRECT_DATA"))
+        self.assertEqual(self.decode("fe3c00011234", "m68k80").reason, "short-operand")
+        self.assertFalse(self.decode("fe012311", "m68k60").insns)
+        self.assertFalse(self.decode("fe3c0004", "m68k80").insns)
+        self.assertFalse(self.decode("fe00011e", "m68k80").insns)
+        self.assertEqual(self.decode("4e7a0008", "m68k80").reason, "control-register")
+        self.assertEqual(
+            self.decode("4e7a0008", "m68k60").insns[0].id, "M68K_INS_MOVEC"
         )
 
     def test_fpu_formats_and_conditions(self):

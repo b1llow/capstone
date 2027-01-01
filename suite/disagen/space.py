@@ -308,6 +308,11 @@ class Adapter:
     def frame(self, data: bytes) -> tuple[bytes, bytes]:
         raise ValueError("streams need architecture-specific sentinels")
 
+    def fold_prefix(
+        self, previous: Instruction, insn: Instruction, code: bytes, start: int
+    ) -> Instruction | None:
+        return None
+
 
 def _candidates(spec: ArchSpec, verified: VerifiedSpec, root: int):
     if verified.slot_rules:
@@ -414,13 +419,18 @@ def predict(
 ) -> Prediction:
     """Interpret an exact buffer, without consulting the enumerator's intended winner."""
     insns = []
+    code, start = data, address
     while data:
         insn, reason, rule = _match(spec, verified, adapter, profile, data, address)
         if insn is None:
             return Prediction(tuple(insns), reason, rule)
         if not 0 < insn.size <= len(data):
             raise ValueError(f"{insn.rule_id}: invalid consumption {insn.size}")
-        insns.append(insn)
+        folded = adapter.fold_prefix(insns[-1], insn, code, start) if insns else None
+        if folded is None:
+            insns.append(insn)
+        else:
+            insns[-1] = folded
         address += insn.size
         data = data[insn.size :]
     return Prediction(tuple(insns))

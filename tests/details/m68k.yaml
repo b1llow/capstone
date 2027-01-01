@@ -1147,3 +1147,432 @@ test_cases:
     expected:
       insns:
         - {asm_text: "cpushl nc, (a0)", id: M68K_INS_CPUSHL, size: 2, details: {m68k: {op_size_type: M68K_SIZE_TYPE_CPU, operands: [{type: M68K_OP_IMM, address_mode: M68K_AM_IMMEDIATE, imm: 0}, {type: M68K_OP_MEM, address_mode: M68K_AM_REGI_ADDR, mem: {base_reg: a0}}]}, regs_read: [a0], regs_impl_read: [a0]}}
+  - input:
+      bytes: [0x06, 0xc0, 0x80, 0x01, 0x06, 0xd0, 0x00, 0x10, 0x4e, 0x03, 0x12, 0x34, 0x30, 0x3d, 0x81, 0x23, 0x32, 0xbd, 0x00, 0x01, 0x4b, 0xc0, 0x4d, 0xc5]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "addiw.l #$8001, d0", id: M68K_INS_ADDIW, size: 4}
+        - {asm_text: "addiw.l #$10, (a0)", id: M68K_INS_ADDIW, size: 4}
+        - {asm_text: "cmpiw.l #$1234, d3", id: M68K_INS_CMPIW, size: 4}
+        - {asm_text: "moviw.l #$8123, d0", id: M68K_INS_MOVIW, size: 4}
+        - {asm_text: "moviw.l #$1, (a1)", id: M68K_INS_MOVIW, size: 4}
+        - {asm_text: "extub.l d0", id: M68K_INS_EXTUB, size: 2}
+        - {asm_text: "extuw.l d5", id: M68K_INS_EXTUW, size: 2}
+  - input:
+      bytes: [0x43, 0x68, 0x00, 0x01, 0x47, 0xca, 0x50, 0x09, 0x53, 0x0f, 0xc5, 0x83, 0x12, 0x08, 0x12, 0x50]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "lea.l $1(a0), b1", id: M68K_INS_LEA, size: 4, details: {regs_read: [a0], regs_write: [b1]}}
+        - {asm_text: "lea.l (b2), a3", id: M68K_INS_LEA, size: 2, details: {regs_read: [b2], regs_write: [a3]}}
+        - {asm_text: "addq.l #$8, b1", id: M68K_INS_ADDQ, size: 2, details: {regs_read: [b1], regs_write: [b1]}}
+        - {asm_text: "subq.l #$1, b7", id: M68K_INS_SUBQ, size: 2, details: {regs_read: [b7], regs_write: [b7]}}
+        - {asm_text: "cmp.l b3, d2", id: M68K_INS_CMP, size: 2, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_ADDR, reg: b3}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d2}]}, regs_read: [b3, d2]}}
+        - {asm_text: "move.l b0, d1", id: M68K_INS_MOVE, size: 2, details: {regs_read: [b0], regs_write: [d1]}}
+        - {asm_text: "movea.l (a0), b1", id: M68K_INS_MOVEA, size: 2, details: {regs_read: [a0], regs_write: [b1]}}
+  - input:
+      bytes: [0x12, 0x48]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x4c, 0xc8, 0x16, 0xd5, 0xf6, 0x31, 0x10, 0x10]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "perm #$6d5, a0, d1", id: M68K_INS_PERM, size: 4}
+        - {asm_text: "touch $10(a1, d1.w)", id: M68K_INS_TOUCH, size: 4}
+  - input:
+      bytes: [0x0e, 0x50, 0x20, 0xd1, 0x0e, 0x99, 0x28, 0xd1, 0x0e, 0x10, 0x00, 0x52, 0x0e, 0x90, 0x10, 0x10, 0x0e, 0x50, 0x28, 0x10, 0x0e, 0x50, 0x38, 0x13, 0x0e, 0x50, 0x08, 0x00]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "move2.w (a0), d2:d3", id: M68K_INS_MOVE2, size: 4, details: {regs_read: [a0], regs_write: [d2, d3]}}
+        - {asm_text: "move2.l d2:d3, (a1)+", id: M68K_INS_MOVE2, size: 4, details: {regs_read: [d2, d3, a1], regs_write: [a1]}}
+        - {asm_text: "movz2.b (a0), d0:d1", id: M68K_INS_MOVZ2, size: 4, details: {regs_read: [a0], regs_write: [d0, d1]}}
+        - {asm_text: "movex.l (a0), d1", id: M68K_INS_MOVEX, size: 4}
+        - {asm_text: "movex.w d2, (a0)", id: M68K_INS_MOVEX, size: 4}
+        - {asm_text: "moveh.w d3, (a0)", id: M68K_INS_MOVEH, size: 4}
+        - {asm_text: "moves.w d0, (a0)", id: M68K_INS_MOVES, size: 4}
+  - input:
+      bytes: [0x60, 0x49]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "bra.b $10ca", id: M68K_INS_BRA, size: 2, details: {m68k: {operands: [{type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: 200, br_disp_size: 1}]}, groups: [jump, branch_relative]}}
+  - input:
+      bytes: [0x67, 0xfd]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "beq.b $f7e", id: M68K_INS_BEQ, size: 2, details: {m68k: {operands: [{type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: -132, br_disp_size: 1}]}, groups: [jump, branch_relative]}}
+  - input:
+      bytes: [0x61, 0x01]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "bsr.b $1082", id: M68K_INS_BSR, size: 2, details: {m68k: {operands: [{type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: 128, br_disp_size: 1}]}, groups: [jump, branch_relative]}}
+  - input:
+      bytes: [0x51, 0xc8, 0xff, 0xfd]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "dbf.l d0, $ffe", id: M68K_INS_DBF, size: 4, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d0}, {type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: -4, br_disp_size: 4}]}, groups: [jump, branch_relative], regs_read: [d0], regs_write: [d0]}}
+  - input:
+      bytes: [0xf2, 0x49, 0x00, 0x01, 0xff, 0xfd]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "fdbeq.l d1, $1000", id: M68K_INS_FDBEQ, size: 6, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d1}, {type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: -2, br_disp_size: 2}]}, groups: [jump, branch_relative], regs_read: [d1], regs_write: [d1]}}
+  - input:
+      bytes: [0xf2, 0x00, 0x60, 0x81, 0xf2, 0x10, 0x71, 0x03, 0x4e, 0x7b, 0x08, 0x08, 0x4e, 0x7a, 0x18, 0x09, 0x4e, 0x7a, 0x00, 0x0c]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "fmoverz.l fp1, d0", id: M68K_INS_FMOVERZ, size: 4}
+        - {asm_text: "fmoveurz.w fp2, (a0)", id: M68K_INS_FMOVEURZ, size: 4}
+        - {asm_text: "movec d0, pcr", id: M68K_INS_MOVEC, size: 4, details: {regs_read: [d0], regs_write: [pcr]}}
+        - {asm_text: "movec ccc, d1", id: M68K_INS_MOVEC, size: 4, details: {regs_read: [ccc], regs_write: [d1]}}
+        - {asm_text: "movec iep3, d0", id: M68K_INS_MOVEC, size: 4, details: {regs_read: [iep3], regs_write: [d0]}}
+  - input:
+      bytes: [0x71, 0x04, 0xd2, 0x86, 0x71, 0x05, 0x06, 0x81, 0x00, 0x00, 0x00, 0x05, 0x71, 0x0a, 0x4a, 0x86, 0x71, 0x01, 0x4a, 0x86]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "add.l e6, d1", id: M68K_INS_ADD, size: 4, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e6}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d1}]}, regs_read: [e6, d1], regs_write: [d1]}}
+        - {asm_text: "addi.l #$5, e1", id: M68K_INS_ADDI, size: 8, details: {regs_read: [e1], regs_write: [e1]}}
+        - {asm_text: "tst.l e14", id: M68K_INS_TST, size: 4, details: {regs_read: [e14]}}
+        - {asm_text: "tst.l e6", id: M68K_INS_TST, size: 4, details: {regs_read: [e6]}}
+  - input:
+      bytes: [0x71, 0x04, 0x4a, 0x46]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bank #$1, #$0, #$0", id: M68K_INS_BANK, size: 2}
+        - {asm_text: "tst.w d6", id: M68K_INS_TST, size: 2}
+  - input:
+      bytes: [0x7d, 0x14, 0xf2, 0x04, 0x51, 0xa3, 0x71, 0x01, 0x4c, 0xc8, 0x16, 0xd5, 0x73, 0x00, 0xd2, 0x80]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "fmul.w e4, fp3, e5", id: M68K_INS_FMUL, size: 6, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e4}, {type: M68K_OP_REG, reg: fp3}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e5}]}, regs_read: [e4, fp3], regs_write: [e5]}}
+        - {asm_text: "perm #$6d5, a0, e1", id: M68K_INS_PERM, size: 6, details: {regs_read: [a0], regs_write: [e1]}}
+        - {asm_text: "add.l d0, d1, d0", id: M68K_INS_ADD, size: 4, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d0}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d1}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d0}]}, regs_read: [d0, d1], regs_write: [d0]}}
+  - input:
+      bytes: [0x71, 0x01, 0x43, 0xd0]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bank #$0, #$1, #$0", id: M68K_INS_BANK, size: 2}
+        - {asm_text: "lea.l (a0), a1", id: M68K_INS_LEA, size: 2}
+  - input:
+      bytes: [0x71, 0x81]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfe, 0x01, 0x23, 0x11, 0xff, 0x41, 0x99, 0x10, 0xfe, 0x18, 0x00, 0x01, 0xfe, 0x3c, 0x00, 0x01, 0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0, 0xff, 0x3c, 0x00, 0x01, 0x12, 0x34, 0xff, 0x11, 0x18, 0x01]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "paddw d1, d2, d3", id: M68K_INS_PADDW, size: 4}
+        - {asm_text: "paddb e9, e1, e17", id: M68K_INS_PADDB, size: 4, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e9}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e1}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e17}]}, regs_read: [e9, e1], regs_write: [e17]}}
+        - {asm_text: "load (a0)+, d0", id: M68K_INS_LOAD, size: 4}
+        - {asm_text: "load #$123456789abcdef0, d0", id: M68K_INS_LOAD, size: 12}
+        - {asm_text: "load #$1234123412341234, d0", id: M68K_INS_LOAD, size: 6, details: {m68k: {operands: [{type: M68K_OP_IMM, address_mode: M68K_AM_IMMEDIATE, imm: 0x1234123412341234}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d0}]}, regs_write: [d0]}}
+        - {asm_text: "loadi (b1), e0", id: M68K_INS_LOADI, size: 4, details: {m68k: {operands: [{type: M68K_OP_MEM, address_mode: M68K_AM_REGI_ADDR, mem: {base_reg: b1}}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e0}]}, regs_read: [b1], regs_write: [e0]}}
+  - input:
+      bytes: [0xfe, 0x10, 0x10, 0x04, 0xfe, 0x21, 0xb1, 0x04, 0xfe, 0x12, 0x01, 0x05, 0xfe, 0x10, 0x03, 0x26, 0xfe, 0x28, 0x23, 0x24, 0x00, 0x10, 0xfe, 0x18, 0x12, 0x25, 0xfe, 0x02, 0x01, 0x06, 0xfe, 0x10, 0x01, 0x07, 0xfe, 0x00, 0x02, 0x1e]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "store d1, (a0)", id: M68K_INS_STORE, size: 4}
+        - {asm_text: "storei e3, -(a1)", id: M68K_INS_STOREI, size: 4}
+        - {asm_text: "storem d0, d1, (a2)", id: M68K_INS_STOREM, size: 4}
+        - {asm_text: "storem3 d0, #$3, (a0)", id: M68K_INS_STOREM3, size: 4}
+        - {asm_text: "storec d2, d3, $10(a0)", id: M68K_INS_STOREC, size: 6}
+        - {asm_text: "storeilm d1, d2, (a0)+", id: M68K_INS_STOREILM, size: 4}
+        - {asm_text: "packuswb d0, d1, d2", id: M68K_INS_PACKUSWB, size: 4}
+        - {asm_text: "pack3216 d0, d1, (a0)", id: M68K_INS_PACK3216, size: 4}
+        - {asm_text: "unpack1632 d0, d2:d3", id: M68K_INS_UNPACK1632, size: 4}
+  - input:
+      bytes: [0xfe, 0x00, 0x12, 0x29, 0xfe, 0x04, 0x02, 0x2a, 0xfe, 0x08, 0x04, 0x02, 0xfe, 0x08, 0x04, 0x03, 0xff, 0x00, 0x04, 0x02]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bsel d0, d1, d2", id: M68K_INS_BSEL, size: 4, details: {regs_read: [d0, d1, d2], regs_write: [d2]}}
+        - {asm_text: "minterm d4-d7, d2", id: M68K_INS_MINTERM, size: 4, details: {regs_read: [d4, d5, d6, d7], regs_write: [d2]}}
+        - {asm_text: "transhi e0-e3, d4:d5", id: M68K_INS_TRANSHI, size: 4, details: {m68k: {operands: [{type: M68K_OP_REG_PAIR, reg_pair_0: e0, reg_pair_1: e3}, {type: M68K_OP_REG_PAIR, reg_pair_0: d4, reg_pair_1: d5}]}, regs_read: [e0, e1, e2, e3], regs_write: [d4, d5]}}
+        - {asm_text: "translo e0-e3, d4:d5", id: M68K_INS_TRANSLO, size: 4, details: {regs_read: [e0, e1, e2, e3], regs_write: [d4, d5]}}
+        - {asm_text: "transhi e8-e11, d4:d5", id: M68K_INS_TRANSHI, size: 4, details: {regs_read: [e8, e9, e10, e11], regs_write: [d4, d5]}}
+  - input:
+      bytes: [0xfe, 0x3f, 0x9e, 0x00, 0x32, 0x10, 0xab, 0x78, 0xfe, 0x30, 0x34, 0x3e, 0xa0, 0x09, 0xfe, 0x30, 0x34, 0x3f, 0xa0, 0x09]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "vperm #$3210ab78, d0, e1, e6", id: M68K_INS_VPERM, size: 8, details: {regs_read: [d0, e1], regs_write: [e6]}}
+        - {asm_text: "tex a0, a1, a2, d3, d4", id: M68K_INS_TEX, size: 6, details: {regs_read: [a0, a1, a2, d3], regs_write: [d4]}}
+        - {asm_text: "rex d4, a0, a1, a2, d3", id: M68K_INS_REX, size: 6, details: {regs_read: [d4, a0, a1, a2, d3]}}
+  - input:
+      bytes: [0xfe, 0x3a, 0x00, 0x01, 0x00, 0x10]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "load $1012(pc), d0", id: M68K_INS_LOAD, size: 6, details: {m68k: {operands: [{type: M68K_OP_MEM, address_mode: M68K_AM_PCI_DISP, mem: {disp: 0x10, disp_size: 1, pc_offset: 2}}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d0}]}}}
+  - input:
+      bytes: [0xfe, 0x00, 0x00, 0x0d]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfe, 0x3c, 0x10, 0x04]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfc, 0x10, 0x12, 0x28, 0xfc, 0x03, 0x4d, 0x8b, 0xfc, 0x3c, 0x00, 0x4d, 0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xfc, 0x01, 0x23, 0x0c, 0xfd, 0x01, 0x01, 0x29]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "fadd.s (a0), fp1, fp2", id: M68K_INS_FADD, size: 4, details: {regs_read: [a0, fp1], regs_write: [fp2]}}
+        - {asm_text: "fmul fp3, fp4, e5", id: M68K_INS_FMUL, size: 4, details: {m68k: {operands: [{type: M68K_OP_REG, reg: fp3}, {type: M68K_OP_REG, reg: fp4}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e5}]}, regs_read: [fp3, fp4], regs_write: [e5]}}
+        - {asm_text: "fsqrt.d #1.000000, fp0", id: M68K_INS_FSQRT, size: 12, details: {m68k: {op_size_type: M68K_SIZE_TYPE_FPU, op_size_fpu: M68K_FPU_SIZE_DOUBLE, operands: [{type: M68K_OP_FP_DOUBLE, address_mode: M68K_AM_IMMEDIATE, dimm: 1.0}, {type: M68K_OP_REG, reg: fp0}]}}}
+        - {asm_text: "fdiv.l d1, fp2, fp3", id: M68K_INS_FDIV, size: 4, details: {regs_read: [d1, fp2], regs_write: [fp3]}}
+        - {asm_text: "fsub.s e9, fp0, fp1", id: M68K_INS_FSUB, size: 4, details: {regs_read: [e9, fp0], regs_write: [fp1]}}
+  - input:
+      bytes: [0xfe, 0x01, 0x23, 0x11]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x06, 0xc0, 0x80, 0x01]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x4c, 0xc8, 0x16, 0xd5]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x71, 0x04, 0xd2, 0x86]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x06, 0xd0, 0x00, 0x10]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020]
+    expected:
+      insns:
+        - {asm_text: "callm #$10, (a0)", id: M68K_INS_CALLM, size: 4}
+  - input:
+      bytes: [0x4e, 0x7a, 0x00, 0x08]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+    expected:
+      insns:
+        - {asm_text: "movec buscr, d0", id: M68K_INS_MOVEC, size: 4, details: {regs_read: [buscr], regs_write: [d0]}}
+  - input:
+      bytes: [0x4e, 0x7a, 0x08, 0x08]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+    expected:
+      insns:
+        - {asm_text: "movec pcr, d0", id: M68K_INS_MOVEC, size: 4, details: {regs_read: [pcr], regs_write: [d0]}}
+  - input:
+      bytes: [0x4e, 0x7a, 0x00, 0x08]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x4e, 0x7a, 0x08, 0x09]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x4e, 0x7a, 0x08, 0x08]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_040]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x71, 0x01]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bank #$0, #$1, #$0", id: M68K_INS_BANK, size: 2}
+  - input:
+      bytes: [0x71, 0x05, 0x06, 0x81, 0x00, 0x00]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bank #$1, #$1, #$0", id: M68K_INS_BANK, size: 2}
+  - input:
+      bytes: [0x71, 0x01, 0x51, 0xc8, 0xff, 0xfd]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "dbf.l e0, $1000", id: M68K_INS_DBF, size: 6, details: {m68k: {operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e0}, {type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: -2, br_disp_size: 4}]}, groups: [jump, branch_relative], regs_read: [e0], regs_write: [e0]}}
+  - input:
+      bytes: [0x71, 0x01, 0x20, 0x3a, 0x00, 0x10]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "move.l $1014(pc), e0", id: M68K_INS_MOVE, size: 6, details: {m68k: {operands: [{type: M68K_OP_MEM, address_mode: M68K_AM_PCI_DISP, mem: {disp: 0x10, disp_size: 1, pc_offset: 4}}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: e0}]}}}
+  - input:
+      bytes: [0x71, 0x04, 0x71, 0x01, 0x4a, 0x86]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bank #$1, #$0, #$0", id: M68K_INS_BANK, size: 2}
+        - {asm_text: "tst.l e6", id: M68K_INS_TST, size: 4}
+  - input:
+      bytes: [0x71, 0x04, 0xfe, 0x01, 0x23, 0x11]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bank #$1, #$0, #$0", id: M68K_INS_BANK, size: 2}
+        - {asm_text: "paddw d1, d2, d3", id: M68K_INS_PADDW, size: 4}
+  - input:
+      bytes: [0x71, 0x01, 0x60, 0xfe]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "bank #$0, #$1, #$0", id: M68K_INS_BANK, size: 2, details: {m68k: {op_size_type: M68K_SIZE_TYPE_CPU, operands: [{type: M68K_OP_IMM, address_mode: M68K_AM_IMMEDIATE, imm: 0}, {type: M68K_OP_IMM, address_mode: M68K_AM_IMMEDIATE, imm: 1}, {type: M68K_OP_IMM, address_mode: M68K_AM_IMMEDIATE, imm: 0}]}, groups: []}}
+        - {asm_text: "bra.b $2", id: M68K_INS_BRA, size: 2, details: {m68k: {operands: [{type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: -2, br_disp_size: 1}]}, groups: [jump, branch_relative]}}
+  - input:
+      bytes: [0xfe, 0x00, 0x01, 0x1e]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfe, 0x00, 0x03, 0x1c]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfe, 0x30, 0x34, 0x3e]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfe, 0x3c, 0x00, 0x01, 0x12, 0x34]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xff, 0x3c, 0x00, 0x01]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfc, 0x3c, 0x00, 0x4d, 0x3f, 0xf0, 0x00, 0x00]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xff, 0x31, 0x00, 0x01, 0x10, 0x10]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns:
+        - {asm_text: "load $10(b1, d1.w), d0", id: M68K_INS_LOAD, size: 6, details: {regs_read: [d1, b1], regs_write: [d0]}}
+  - input:
+      bytes: [0xff, 0x3a, 0x00, 0x01, 0x00, 0x10]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfe, 0x3f, 0x9e, 0x10, 0x32, 0x10, 0xab, 0x78]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfc, 0x03, 0x11, 0x8d]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0xfc, 0x01, 0x23, 0x6c]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x0e, 0x10, 0x28, 0x12]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+    expected:
+      insns: []
+  - input:
+      bytes: [0x60, 0xff, 0x00, 0x00, 0x00, 0x04]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_080]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "bra.l $1006", id: M68K_INS_BRA, size: 6, details: {m68k: {operands: [{type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: 4, br_disp_size: 4}]}, groups: [jump, branch_relative]}}
+  - input:
+      bytes: [0x60, 0x49]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_060]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "bra.b $104b", id: M68K_INS_BRA, size: 2, details: {m68k: {operands: [{type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: 73, br_disp_size: 1}]}, groups: [jump, branch_relative]}}

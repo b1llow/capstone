@@ -473,11 +473,27 @@ static bool decode_imm_cp_id(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t id)
 
 static bool decode_br_disp8(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t disp)
 {
+	op->type = M68K_OP_BR_DISP;
+	op->address_mode = M68K_AM_BRANCH_DISPLACEMENT;
+	/* Apollo S+ uses the low bit to select the outer displacement range. */
+	if ((disp & 1u) && m68k_has_feature(ctx, CS_MODE_M68K_080))
+		op->br_disp.disp =
+			(int)(disp & 0x7eu) + ((disp & 0x80u) ? -0x100 : 0x80);
+	else
+		op->br_disp.disp = make_int_8(disp);
+	op->br_disp.disp_size = 1;
+	return true;
+}
+
+static bool decode_db_disp(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t disp,
+			   uint32_t bias)
+{
 	(void)ctx;
 	op->type = M68K_OP_BR_DISP;
 	op->address_mode = M68K_AM_BRANCH_DISPLACEMENT;
-	op->br_disp.disp = make_int_8(disp);
-	op->br_disp.disp_size = 1;
+	op->br_disp.disp = make_int_16(disp << 1) + (int)bias;
+	op->br_disp.disp_size = bias ? M68K_OP_BR_DISP_SIZE_WORD :
+				       M68K_OP_BR_DISP_SIZE_LONG;
 	return true;
 }
 
@@ -710,11 +726,30 @@ static const struct {
 	{ M68K_SIZE_TYPE_CPU, M68K_CPU_SIZE_BYTE, 1, M68K_OP_IMM, true, true },
 };
 
+static void set_fpu_size(cs_m68k *ext, uint32_t fmt)
+{
+	ext->op_size.type = (m68k_size_type)s_fpu_fmt_info[fmt].size_type;
+	if (ext->op_size.type == M68K_SIZE_TYPE_FPU)
+		ext->op_size.fpu_size =
+			(m68k_fpu_size)s_fpu_fmt_info[fmt].op_size;
+	else
+		ext->op_size.cpu_size =
+			(m68k_cpu_size)s_fpu_fmt_info[fmt].op_size;
+}
+
+static void set_fpu_immediate(cs_m68k_op *op, uint32_t fmt)
+{
+	if (op->type != M68K_OP_IMM)
+		return;
+	if (s_fpu_fmt_info[fmt].imm_type == M68K_OP_FP_SINGLE)
+		op->simm = BitsToFloat((uint32_t)op->imm);
+	op->type = (m68k_op_type)s_fpu_fmt_info[fmt].imm_type;
+}
+
 static bool decode_fpu_ea(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t ea,
 			  uint32_t fmt)
 {
 	uint32_t mode = (ea >> 3) & 7u;
-	cs_m68k *ext = ctx->detail;
 
 	if (fmt >= 7)
 		return false;
@@ -724,14 +759,7 @@ static bool decode_fpu_ea(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t ea,
 	if (mode == 1 || (mode == 0 && !s_fpu_fmt_info[fmt].allow_dn))
 		return false;
 
-	ext->op_size.type = (m68k_size_type)s_fpu_fmt_info[fmt].size_type;
-	if (ext->op_size.type == M68K_SIZE_TYPE_FPU)
-		ext->op_size.fpu_size =
-			(m68k_fpu_size)s_fpu_fmt_info[fmt].op_size;
-	else
-		ext->op_size.cpu_size =
-			(m68k_cpu_size)s_fpu_fmt_info[fmt].op_size;
-
+	set_fpu_size(ctx->detail, fmt);
 	if (ea == 0x3cu &&
 	    (s_fpu_fmt_info[fmt].imm_type == M68K_OP_FP_EXTENDED ||
 	     s_fpu_fmt_info[fmt].imm_type == M68K_OP_FP_PACKED)) {
@@ -746,12 +774,96 @@ static bool decode_fpu_ea(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t ea,
 	}
 	if (!m68k_decode_ea(ctx, op, ea, s_fpu_fmt_info[fmt].ea_bytes))
 		return false;
-	if (op->address_mode == M68K_AM_IMMEDIATE &&
-	    s_fpu_fmt_info[fmt].imm_type != M68K_OP_IMM) {
-		if (s_fpu_fmt_info[fmt].imm_type == M68K_OP_FP_SINGLE)
-			op->simm = BitsToFloat((uint32_t)op->imm);
-		op->type = (m68k_op_type)s_fpu_fmt_info[fmt].imm_type;
+	set_fpu_immediate(op, fmt);
+	return true;
+}
+
+static bool decode_breg(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t r)
+{
+	decode_areg(ctx, op, r);
+	op->reg = M68K_REG_B0 + r;
+	return true;
+}
+
+static bool decode_mem_breg_ind(m68k_disasm_ctx *ctx, cs_m68k_op *op,
+				uint32_t r)
+{
+	decode_mem_areg_ind(ctx, op, r);
+	op->mem.base_reg = M68K_REG_B0 + r;
+	return true;
+}
+
+/* Dn and FPn have separate low banks but share E0-E23. */
+static m68k_reg vector_reg(uint32_t n)
+{
+	return n < 8 ? M68K_REG_D0 + n : M68K_REG_E0 + (n - 8);
+}
+
+static bool decode_vreg(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t n)
+{
+	(void)ctx;
+	op->type = M68K_OP_REG;
+	op->reg = vector_reg(n);
+	op->address_mode = M68K_AM_REG_DIRECT_DATA;
+	return true;
+}
+
+static bool decode_vfpreg(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t n)
+{
+	return n < 8 ? decode_fpreg(ctx, op, n) : decode_vreg(ctx, op, n);
+}
+
+static bool decode_vreg_span(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t n,
+			     uint32_t count)
+{
+	(void)ctx;
+	op->type = M68K_OP_REG_PAIR;
+	op->reg_pair.reg_0 = vector_reg(n * count);
+	op->reg_pair.reg_1 = op->reg_pair.reg_0 + count - 1;
+	return true;
+}
+
+static bool decode_vea(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t v,
+		       uint32_t width)
+{
+	uint32_t ea = v & 0x3fu;
+	if (ea < 0x10u)
+		return decode_vreg(ctx, op, ea | ((v & 0x40u) >> 2));
+	if (v == 0x7cu) {
+		/* The short immediate is broadcast to all four word lanes. */
+		decode_imm_16(ctx, op);
+		op->imm *= 0x0001000100010001ULL;
+		return true;
 	}
+	if (!m68k_decode_ea(ctx, op, ea, width))
+		return false;
+	if ((v & 0x40u) && op->mem.base_reg >= M68K_REG_A0 &&
+	    op->mem.base_reg <= M68K_REG_A7)
+		op->mem.base_reg =
+			M68K_REG_B0 + (op->mem.base_reg - M68K_REG_A0);
+	return true;
+}
+
+static bool decode_ammx_vea(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t v)
+{
+	if (!decode_vea(ctx, op, v, 8))
+		return false;
+	/* AMMX bases PC-relative addressing on the opcode's second word. */
+	if (op->mem.pc_offset)
+		op->mem.pc_offset = 2;
+	return true;
+}
+
+static bool decode_fpu_vea(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t v,
+			   uint32_t fmt)
+{
+	/* FPU3 formats L/S/D correspond to the classic formats 0/1/5. */
+	if (fmt == 2)
+		fmt = 5;
+	set_fpu_size(ctx->detail, fmt);
+	if (!decode_vea(ctx, op, v, s_fpu_fmt_info[fmt].ea_bytes))
+		return false;
+	set_fpu_immediate(op, fmt);
 	return true;
 }
 
@@ -906,6 +1018,14 @@ static void update_reg_pair(cs_detail *detail, const cs_m68k_op *op,
 	unsigned int first = access, second = access;
 
 	switch (opcode) {
+	case M68K_INS_TRANSHI:
+	case M68K_INS_TRANSLO:
+	case M68K_INS_MINTERM:
+		/* The source span describes four registers, not just its ends. */
+		for (unsigned int r = op->reg_pair.reg_0;
+		     r <= op->reg_pair.reg_1; r++)
+			add_reg_to_rw_list(detail, r, access);
+		return;
 	case M68K_INS_MULS:
 	case M68K_INS_MULU:
 	case M68K_INS_DIVSL:
@@ -1046,6 +1166,96 @@ static inline void clear_detail(void *dst, size_t len)
 	memset(p, 0, len);
 }
 
+static m68k_reg bank_base(const cs_m68k_op *op)
+{
+	if (!op || op->type != M68K_OP_REG)
+		return M68K_REG_INVALID;
+	if (op->reg >= M68K_REG_D0 && op->reg <= M68K_REG_D7)
+		return M68K_REG_D0;
+	if (op->reg >= M68K_REG_FP0 && op->reg <= M68K_REG_FP7)
+		return M68K_REG_FP0;
+	return M68K_REG_INVALID;
+}
+
+static bool apply_bank(m68k_disasm_ctx *ctx, uint32_t aa, uint32_t bb,
+		       uint32_t third)
+{
+	cs_m68k *ext = ctx->detail;
+	cs_m68k_op *src = NULL, *dst = NULL;
+	for (unsigned int i = 0; i < ext->op_count; ++i) {
+		cs_m68k_op *op = &ext->operands[i];
+		if (op->type == M68K_OP_BR_DISP) {
+			/* The branch PC is relative to the word after BANK. */
+			op->br_disp.disp =
+				(int32_t)((uint32_t)op->br_disp.disp + 2u);
+			continue;
+		}
+		if (!src)
+			src = dst;
+		dst = op;
+	}
+
+	m68k_reg src_base = bank_base(src);
+	m68k_reg dst_base = bank_base(dst);
+	/* A sole register (including #imm,Rn) can use matching selectors. */
+	if ((aa && !src_base && (aa != bb || !dst_base)) ||
+	    ((bb || third) && !dst_base) ||
+	    (third && ext->op_count == M68K_OPERAND_COUNT))
+		return false;
+
+	if (aa && src_base)
+		decode_vreg(ctx, src, aa * 8 + (src->reg - src_base));
+	if (bb || third) {
+		uint32_t n = bb * 8 + (dst->reg - dst_base);
+		if (bb)
+			decode_vreg(ctx, dst, n);
+		if (third) {
+			cs_m68k_op *out = &ext->operands[ext->op_count];
+			if (dst_base == M68K_REG_FP0)
+				decode_vfpreg(ctx, out, n ^ third);
+			else
+				decode_vreg(ctx, out, n ^ third);
+			/* The old destination becomes the second source. */
+			unsigned int shift =
+				2 * (unsigned int)(dst - ext->operands);
+			ctx->op_access &= ~(3u << shift);
+			ctx->op_access |= (M68K_ACC_R << shift) |
+					  (M68K_ACC_W << (2 * ext->op_count));
+			ext->op_count++;
+		}
+	}
+	return true;
+}
+
+static void decode_banked(m68k_disasm_ctx *ctx, cs_detail *detail)
+{
+	cs_m68k *ext = ctx->detail;
+	uint32_t aa = (uint32_t)ext->operands[0].imm;
+	uint32_t bb = (uint32_t)ext->operands[1].imm;
+	uint32_t third = (uint32_t)ext->operands[2].imm;
+	if (!(aa | bb | third) || !bs_avail(&ctx->stream, 2))
+		return;
+
+	/* Prefixes cannot be chained; AMMX and FPU3 already use full registers. */
+	uint16_t next = bs_peek_u16(&ctx->stream);
+	if ((next & 0xf100u) == 0x7100u || (next & 0xfc00u) == 0xfc00u)
+		return;
+
+	clear_detail(ext->operands, 3 * sizeof(cs_m68k_op));
+	ctx->inst->Opcode = M68K_INS_INVALID;
+	m68k_gen_disassemble(ctx);
+	if (ctx->inst->Opcode != M68K_INS_INVALID &&
+	    apply_bank(ctx, aa, bb, third))
+		return;
+
+	/* A truncated or inapplicable suffix leaves a standalone BANK. */
+	clear_detail(ext, sizeof(*ext));
+	if (detail)
+		detail->groups_count = 0;
+	ctx->stream.pos = 0;
+	m68k_gen_disassemble(ctx);
+}
+
 bool M68K_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 			 MCInst *instr, uint16_t *size, uint64_t address,
 			 void *inst_info)
@@ -1083,6 +1293,8 @@ bool M68K_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 	instr->flags = 0;
 	instr->Opcode = M68K_INS_INVALID;
 	m68k_gen_disassemble(&ctx);
+	if (instr->Opcode == M68K_INS_BANK)
+		decode_banked(&ctx, detail);
 
 	if (instr->Opcode == M68K_INS_INVALID || ctx.stream.pos == 0 ||
 	    ctx.stream.pos > code_len) {

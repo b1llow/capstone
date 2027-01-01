@@ -1,0 +1,127 @@
+{
+  "rule_groups": [
+    {
+      "features": { "any": ["080"] },
+      "size": 4,
+      "rules": [
+        { "id": "addiw", "match": "0000011011 ea:6", "insn": "M68K_INS_ADDIW", "operands": ["R:imm16", "RW:ea.non_imm(ea, size)"] },
+        { "id": "cmpiw", "match": "0100111000 ea:6", "insn": "M68K_INS_CMPIW", "operands": ["R:imm16", "R:ea.non_imm(ea, size)"] },
+        { "id": "moviw", "match": "0011 ea[2:0] ea[5:3] 111101", "insn": "M68K_INS_MOVIW", "operands": ["R:imm16", "W:ea.non_imm(ea, size)"] },
+        { "id": "extub", "match": "0100 1011 11000 r:3", "insn": "M68K_INS_EXTUB", "operands": ["RW:dreg(r)"] },
+        { "id": "extuw", "match": "0100 1101 11000 r:3", "insn": "M68K_INS_EXTUW", "operands": ["RW:dreg(r)"] },
+        { "id": "lea_to_bn", "match": "0100 b:3 101 ea:6", "insn": "M68K_INS_LEA", "operands": ["R:ea.control(ea, size)", "W:breg(b)"] },
+        { "id": "lea_from_bn", "match": "0100 a:3 111001 b:3", "insn": "M68K_INS_LEA", "operands": ["R:mem_breg_ind(b)", "W:areg(a)"] },
+        { "id": "addq_bn", "match": "0101 q:3 000001 b:3", "insn": "M68K_INS_ADDQ", "operands": ["R:qdata3(q)", "RW:breg(b)"] },
+        { "id": "subq_bn", "match": "0101 q:3 100001 b:3", "insn": "M68K_INS_SUBQ", "operands": ["R:qdata3(q)", "RW:breg(b)"] },
+        { "id": "cmp_bn", "match": "1100 d:3 110000 b:3", "insn": "M68K_INS_CMP", "operands": ["R:breg(b)", "R:dreg(d)"] },
+        { "id": "movea_bn", "match": "0001 b:3 001 ea:6", "insn": "M68K_INS_MOVEA", "operands": ["R:ea.data(ea, size)", "W:breg(b)"] },
+        { "id": "move_bn", "match": "0001 ea[2:0] ea[5:3] 001 b:3", "insn": "M68K_INS_MOVE", "operands": ["R:breg(b)", "W:ea.data_alterable(ea, size)"] },
+        { "id": "perm", "match": "010011001100 a:4", "ext": ["b:4 n:12"], "insn": "M68K_INS_PERM", "size": 0, "operands": ["R:imm(n)", "R:cf_da_reg(a)", "W:cf_da_reg(b)"] },
+        { "id": "touch", "match": "1111011000110 r:3", "insn": "M68K_INS_TOUCH", "size": 0, "operands": ["R:index_an(r)"] },
+        { "id": "bank", "match": "0111 c[2:0] 1 00 c[4:3] aa:2 bb:2", "insn": "M68K_INS_BANK", "size": 0, "operands": ["R:imm(aa)", "R:imm(bb)", "R:imm(c)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "size": 4,
+      "groups": ["JUMP", "BRANCH_RELATIVE"],
+      "rules": [
+        { "id": "dbcc_32", "match": { "units": ["0101 cc:4 11001 r:3", "disp:15 1"] }, "refines": ["dbra"], "insn": { "table": "dbcc_cc", "index": "cc" }, "operands": ["RW:dreg(r)", "W:db_disp(disp, 0)"] },
+        { "id": "fdbcc_32", "match": { "units": ["1111001001001 r:3", "0000000000 . cc:5", "disp:15 1"] }, "insn": { "enum_offset": "M68K_INS_FDBF", "index": "cc" }, "operands": ["RW:dreg(r)", "W:db_disp(disp, 2)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "prefix_units": ["00001110 {sz} ea:6"],
+      "variants": [
+        { "name": "8", "sz": "00", "size": 1 },
+        { "name": "16", "sz": "01", "size": 2 },
+        { "name": "32", "sz": "10", "size": 4 }
+      ],
+      "rules": [
+        { "id": "move2_load_{name}", "match": "b:4 00 c:4 010001", "insn": "M68K_INS_MOVE2", "operands": ["R:ea.mem_data(ea, size)", "W:da_reg_pair(b, c)"] },
+        { "id": "move2_store_{name}", "match": "b:4 10 c:4 010001", "insn": "M68K_INS_MOVE2", "operands": ["R:da_reg_pair(b, c)", "W:ea.mem_alterable(ea, size)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "variants": [
+        { "name": "8", "sz": "00", "size": 1 },
+        { "name": "16", "sz": "01", "size": 2 }
+      ],
+      "rules": [
+        { "id": "movz2_{name}", "match": { "units": ["00001110 {sz} ea:6", "b:4 00 c:4 010010"] }, "insn": "M68K_INS_MOVZ2", "operands": ["R:ea.mem_data(ea, size)", "W:da_reg_pair(b, c)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "prefix_units": ["00001110 {sz} ea:6"],
+      "variants": [
+        { "name": "movex_16", "sz": "01", "op": "00000010000", "insn": "M68K_INS_MOVEX", "size": 2 },
+        { "name": "movex_32", "sz": "10", "op": "00000010000", "insn": "M68K_INS_MOVEX", "size": 4 },
+        { "name": "moveh_16", "sz": "01", "op": "00000010011", "insn": "M68K_INS_MOVEH", "size": 2 }
+      ],
+      "rules": [
+        { "id": "{name}_load", "match": "b:4 0 {op}", "insn": "{insn}", "operands": ["R:ea(ea, size)", "W:cf_da_reg(b)"] },
+        { "id": "{name}_store", "match": "b:4 1 {op}", "insn": "{insn}", "operands": ["R:cf_da_reg(b)", "W:ea.alterable(ea, size)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "prefix_units": ["1111001000 ea:6"],
+      "operands": ["R:fpreg(src)", "W:ea.data_alterable(ea, size)"],
+      "variants": [
+        { "name": "32", "fmt": "000", "size": 4 },
+        { "name": "16", "fmt": "100", "size": 2 },
+        { "name": "8", "fmt": "110", "size": 1 }
+      ],
+      "rules": [
+        { "id": "fmoverz_{name}", "match": "011 {fmt} src:3 0000001", "insn": "M68K_INS_FMOVERZ" },
+        { "id": "fmoveurz_{name}", "match": "011 {fmt} src:3 0000011", "insn": "M68K_INS_FMOVEURZ" }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "variants": [
+        { "reg": "BUSCR", "sel": "0000 0000 1000", "features": { "any": ["060"], "exclude": ["080"] } },
+        { "reg": "PCR", "sel": "1000 0000 1000", "features": { "any": ["060"] } },
+        { "reg": "CCC", "sel": "1000 0000 1001" },
+        { "reg": "IEP1", "sel": "1000 0000 1010" },
+        { "reg": "IEP2", "sel": "1000 0000 1011" },
+        { "reg": "BPC", "sel": "1000 0000 1100" },
+        { "reg": "BPW", "sel": "1000 0000 1101" },
+        { "reg": "DCH", "sel": "1000 0000 1110" },
+        { "reg": "DCM", "sel": "1000 0000 1111" },
+        { "reg": "STR", "sel": "0000 0000 1010" },
+        { "reg": "STC", "sel": "0000 0000 1011" },
+        { "reg": "IEP3", "sel": "0000 0000 1100" },
+        { "reg": "STB", "sel": "0000 0000 1101" },
+        { "reg": "MWR", "sel": "0000 0000 1110" }
+      ],
+      "rules": [
+        { "id": "movec_from_{reg}", "match": { "units": ["0100111001111010", "da:4 {sel}"] }, "insn": "M68K_INS_MOVEC", "operands": ["R:reg(M68K_REG_{reg})", "W:da_reg(da)"] },
+        { "id": "movec_to_{reg}", "match": { "units": ["0100111001111011", "da:4 {sel}"] }, "insn": "M68K_INS_MOVEC", "operands": ["R:da_reg(da)", "W:reg(M68K_REG_{reg})"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "variants": [
+        { "name": "fadd", "op": "01000", "insn": "M68K_INS_FADD" },
+        { "name": "fsub", "op": "01001", "insn": "M68K_INS_FSUB" },
+        { "name": "fmul", "op": "01011", "insn": "M68K_INS_FMUL" },
+        { "name": "fdiv", "op": "01100", "insn": "M68K_INS_FDIV" }
+      ],
+      "rules": [
+        { "id": "{name}3_reg", "match": { "units": ["11111100 b[4] d[4] 0 a:5", "b[3:0] d[3:0] 1 .. {op}"] }, "insn": "{insn}", "operands": ["R:vfpreg(a)", "R:vfpreg(b)", "W:vfpreg(d)"] },
+        { "id": "{name}3_vea", "match": { "units": ["1111110 v[6] b[4] d[4] v[5:0]", "b[3:0] d[3:0] 0 fmt:2 {op}"], "constrain": { "v": "vea_mode", "fmt": "vfpu_fmt" } }, "insn": "{insn}", "operands": ["R:fpu_vea(v, fmt)", "R:vfpreg(b)", "W:vfpreg(d)"] }
+      ]
+    },
+    {
+      "features": { "any": ["080"] },
+      "rules": [
+        { "id": "fsqrt3_reg", "match": { "units": ["11111100 0 d[4] 0 a:5", "0000 d[3:0] 1 .. 01101"] }, "insn": "M68K_INS_FSQRT", "operands": ["R:vfpreg(a)", "W:vfpreg(d)"] },
+        { "id": "fsqrt3_vea", "match": { "units": ["1111110 v[6] 0 d[4] v[5:0]", "0000 d[3:0] 0 fmt:2 01101"], "constrain": { "v": "vea_mode", "fmt": "vfpu_fmt" } }, "insn": "M68K_INS_FSQRT", "operands": ["R:fpu_vea(v, fmt)", "W:vfpreg(d)"] }
+      ]
+    }
+  ]
+}
