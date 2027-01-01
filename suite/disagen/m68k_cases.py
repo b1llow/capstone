@@ -40,6 +40,7 @@ _FIXED = {
             "decode_areg_am_none",
             "decode_da_reg",
             "decode_fixed_reg",
+            "decode_reg_offset",
             "decode_dreg_pair",
             "decode_da_reg_pair",
             "decode_reg_bits",

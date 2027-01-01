@@ -408,6 +408,12 @@ static bool decode_fixed_reg(m68k_disasm_ctx *ctx, cs_m68k_op *op, uint32_t reg)
 	return true;
 }
 
+static bool decode_reg_offset(m68k_disasm_ctx *ctx, cs_m68k_op *op,
+			      uint32_t base, uint32_t r)
+{
+	return decode_fixed_reg(ctx, op, base + r);
+}
+
 static bool decode_imm_8(m68k_disasm_ctx *ctx, cs_m68k_op *op)
 {
 	op->type = M68K_OP_IMM;

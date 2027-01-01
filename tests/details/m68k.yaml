@@ -263,6 +263,105 @@ test_cases:
       insns:
         - {asm_text: "pflusha", id: M68K_INS_PFLUSHA, size: 4, details: {m68k: {op_size_type: M68K_SIZE_TYPE_CPU}}}
 
+  # MC68851 (CpID 0): the four-bit mask is independent of the EA flag.
+  - input:
+      bytes: [0xf0, 0x00, 0x31, 0x70, 0xf0, 0x28, 0x3c, 0x01, 0x00, 0x10]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020]
+    expected:
+      insns:
+        - {asm_text: "pflush #$0, #$b", id: M68K_INS_PFLUSH, size: 4}
+        - {asm_text: "pflushs dfc, #$0, $10(a0)", id: M68K_INS_PFLUSHS, size: 6}
+
+  - input:
+      bytes: [0xf0, 0x10, 0x44, 0x00, 0xf0, 0x10, 0x9f, 0x30]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020]
+    expected:
+      insns:
+        - {asm_text: "pmove (a0), drp", id: M68K_INS_PMOVE, size: 4, details: {m68k: {op_size_type: M68K_SIZE_TYPE_CPU, operands: [{type: M68K_OP_MEM, address_mode: M68K_AM_REGI_ADDR, mem: {base_reg: a0}}, {type: M68K_OP_REG, reg: drp}]}, regs_read: [a0], regs_write: [drp], regs_impl_read: [a0], regs_impl_write: [drp]}}
+        - {asm_text: "ptestr #$0, (a0), #$7, a1", id: M68K_INS_PTESTR, size: 4, details: {m68k: {op_size_type: M68K_SIZE_TYPE_CPU, operands: [{type: M68K_OP_IMM, address_mode: M68K_AM_IMMEDIATE, imm: 0}, {type: M68K_OP_MEM, address_mode: M68K_AM_REGI_ADDR, mem: {base_reg: a0}}, {type: M68K_OP_IMM, address_mode: M68K_AM_IMMEDIATE, imm: 7}, {type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_ADDR, reg: a1}]}, regs_read: [a0], regs_write: [a1], regs_impl_read: [a0], regs_impl_write: [a1]}}
+
+  - input:
+      bytes: [0xf0, 0x01, 0x52, 0x00, 0xf0, 0x00, 0x54, 0x00, 0xf0, 0x10, 0x58, 0x00, 0xf0, 0x3c, 0x5c, 0x00, 0x12, 0x34, 0xf0, 0x00, 0x62, 0x00, 0xf0, 0x10, 0x66, 0x00, 0xf0, 0x10, 0x70, 0x1c, 0xf0, 0x00, 0x76, 0x04]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020]
+    expected:
+      insns:
+        - {asm_text: "pmove cal, d1", size: 4}
+        - {asm_text: "pmove d0, val", size: 4}
+        - {asm_text: "pmove (a0), scc", size: 4}
+        - {asm_text: "pmove #$1234, ac", size: 6}
+        - {asm_text: "pmove psr, d0", size: 4}
+        - {asm_text: "pmove pcsr, (a0)", size: 4}
+        - {asm_text: "pmove (a0), bad7", size: 4}
+        - {asm_text: "pmove bac1, d0", size: 4}
+
+  - input:
+      bytes: [0xf0, 0x48, 0x00, 0x03, 0xff, 0xfc]
+      arch: "m68k"
+      options: [CS_OPT_DETAIL, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020]
+      address: 0x1000
+    expected:
+      insns:
+        - {asm_text: "pdblc d0, $1000", id: M68K_INS_PDBLC, size: 6, details: {m68k: {op_size_type: M68K_SIZE_TYPE_CPU, operands: [{type: M68K_OP_REG, address_mode: M68K_AM_REG_DIRECT_DATA, reg: d0}, {type: M68K_OP_BR_DISP, address_mode: M68K_AM_BRANCH_DISPLACEMENT, br_disp: -2, br_disp_size: 2}]}, regs_read: [d0], regs_write: [d0], regs_impl_read: [d0], regs_impl_write: [d0], groups: [jump, branch_relative]}}
+
+  - input:
+      bytes: [0xf0, 0x7a, 0x00, 0x0e, 0x12, 0x34, 0xf0, 0x7b, 0x00, 0x01, 0x12, 0x34, 0x56, 0x78, 0xf0, 0x7c, 0x00, 0x07]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020]
+    expected:
+      insns:
+        - {asm_text: "ptrapcs.w #$1234", id: M68K_INS_PTRAPCS, size: 6}
+        - {asm_text: "ptrapbc.l #$12345678", id: M68K_INS_PTRAPBC, size: 8}
+        - {asm_text: "ptrapac", id: M68K_INS_PTRAPAC, size: 4}
+
+  - input:
+      bytes: [0xf0, 0x00, 0x30, 0x00, 0xf0, 0x10, 0x38, 0x00, 0xf0, 0x10, 0x83, 0x10, 0xf0, 0x3c, 0x4c, 0x00, 0x11, 0x11, 0x22, 0x22, 0x33, 0x33, 0x44, 0x44]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_030]
+    expected:
+      insns:
+        - {asm_text: "pflush sfc, #$0", id: M68K_INS_PFLUSH, size: 4}
+        - {asm_text: "pflush sfc, #$0, (a0)", id: M68K_INS_PFLUSH, size: 4}
+        - {asm_text: "ptestr #$0, (a0), #$0, a0", id: M68K_INS_PTESTR, size: 4}
+        - {asm_text: "pmove #$1111222233334444, crp", id: M68K_INS_PMOVE, size: 12}
+
+  - input:
+      bytes: [0xf0, 0x00, 0x24, 0x00]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_CPU32]
+    expected:
+      insns: []
+
+  - input:
+      bytes: [0xf0, 0x10, 0x3c, 0x00]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_030]
+    expected:
+      insns: []
+
+  - input:
+      bytes: [0xf0, 0x00, 0x44, 0x00]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020]
+    expected:
+      insns: []
+
+  - input:
+      bytes: [0xf0, 0x00, 0x20, 0x00]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_030]
+    expected:
+      insns: []
+
+  - input:
+      bytes: [0xf0, 0x3c, 0x4c, 0x00, 0x11, 0x11, 0x22, 0x22]
+      arch: "m68k"
+      options: [CS_MODE_BIG_ENDIAN, CS_MODE_M68K_030]
+    expected:
+      insns: []
+
   # Regression: btst with register bit number is long for Dn, byte otherwise
   - input:
       bytes: [0x03, 0x00]
